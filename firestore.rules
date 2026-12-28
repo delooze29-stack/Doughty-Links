@@ -1,0 +1,69 @@
+rules_version = '2';
+
+// Doughty's Links. Anyone can play, read the boards and add. Nobody can change or delete from the game.
+// Put live with the "Publish rules" button in the Actions tab.
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Doughty's Links golf game (delooze29-stack/Doughty-Links): members, player-made courses and the leaderboard.
+    // Anyone can read and add; nobody can edit or delete. New courses and themes need no rule changes.
+    match /kfl_players/{playerId} {
+      allow read: if true;
+      allow create: if playerId.size() <= 20
+        && request.resource.data.keys().hasOnly(['n', 'k', 'd'])
+        && request.resource.data.n is string && request.resource.data.n.size() > 0 && request.resource.data.n.size() <= 16
+        && request.resource.data.k == request.resource.data.n.lower();
+      allow update, delete: if false;
+    }
+    match /kfl_keys/{playerId} {
+      allow get: if true;
+      allow list: if false;
+      // only game PINs can be added now, never a password
+      allow create: if playerId.size() <= 20 && playerId.matches('pin_.+')
+        && request.resource.data.keys().hasOnly(['h'])
+        && request.resource.data.h is string && request.resource.data.h.size() == 64;
+      allow update, delete: if false;
+    }
+    match /kfl_courses/{courseId} {
+      allow read: if true;
+      allow create: if request.resource.data.keys().hasOnly(['name', 'by', 'd', 'theme', 'n', 'par', 'data'])
+        && request.resource.data.name is string && request.resource.data.name.size() > 0 && request.resource.data.name.size() <= 30
+        && request.resource.data.by is string && request.resource.data.by.size() > 0 && request.resource.data.by.size() <= 16
+        && request.resource.data.theme is string && request.resource.data.theme.size() <= 10
+        && request.resource.data.n is int && request.resource.data.n >= 1 && request.resource.data.n <= 18
+        && request.resource.data.par is int
+        && request.resource.data.data is string && request.resource.data.data.size() <= 60000;
+      allow update, delete: if false;
+    }
+    match /kfl_rounds/{roundId} {
+      allow read: if true;
+      allow create: if request.resource.data.keys().hasOnly(['n', 'c', 'd', 's', 'p', 'h', 'o', 'r', 'g'])
+        && request.resource.data.n is string
+        && request.resource.data.n.size() > 0 && request.resource.data.n.size() <= 16
+        && request.resource.data.c is string
+        && request.resource.data.c.matches('[a-z0-9]{1,6}|u_[A-Za-z0-9]{8,40}')
+        && request.resource.data.s is int && request.resource.data.s > 0 && request.resource.data.s < 200
+        && request.resource.data.p is int
+        && request.resource.data.h is list && request.resource.data.h.size() <= 18;
+      allow update, delete: if false;
+    }
+
+    // Thoughts sent from inside the game.
+    match /kfl_feedback/{noteId} {
+      allow read: if false; // read them in the Firebase console
+      allow create: if request.resource.data.keys().hasOnly(['n', 't', 'k', 's', 'w', 'c', 'v', 'f', 'l', 'u', 'd'])
+        && request.resource.data.n is string && request.resource.data.n.size() > 0 && request.resource.data.n.size() <= 16
+        && request.resource.data.t is string && request.resource.data.t.size() <= 600
+        && request.resource.data.k is string && request.resource.data.k.size() <= 20
+        && request.resource.data.s is int && request.resource.data.s >= 0 && request.resource.data.s <= 5
+        && request.resource.data.w is string && request.resource.data.w.size() <= 10
+        && request.resource.data.c is string && request.resource.data.c.size() <= 40
+        && request.resource.data.v is string && request.resource.data.v.size() <= 20
+        && request.resource.data.f is int && request.resource.data.l is int
+        && request.resource.data.u is string && request.resource.data.u.size() <= 90
+        && request.resource.data.d is int;
+      allow update, delete: if false;
+    }
+  }
+}

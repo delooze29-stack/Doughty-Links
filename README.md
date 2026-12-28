@@ -6,9 +6,10 @@ Play it at https://delooze29-stack.github.io/Doughty-Links/
 
 ## Where things are saved
 
-Everything goes to the ScoreKer Firebase project. A copy of its rules is kept in the scoreker repo's `firestore.rules`.
+Everything goes to the Firebase project `scoreker-5531f`. **Do not delete that Firebase project.** Its rules are in `firestore.rules` here and go live with the **Publish rules** button in the Actions tab.
 
 - `kfl_rounds`: leaderboard. Beta rounds use a course code starting `b1`, so the board starts fresh. The older scores are still there, untouched.
-- `kfl_feedback`: thoughts sent from inside the game. It needs the block in `feedback-rules.txt` adding to the Firebase rules. Until then the game keeps notes on the player's phone and sends them later.
+- `kfl_feedback`: thoughts sent from inside the game. Read them in the Firebase console.
+- `kfl_keys` and `kfl_players`: player names and scrambled game PINs.
 
 The version from before the beta is on the `before-beta` branch.

@@ -1,0 +1,4 @@
+node_modules/
+firebase/firestore.rules
+firebase/*.log
+firebase/results.txt
