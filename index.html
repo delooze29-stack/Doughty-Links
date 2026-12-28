@@ -3006,7 +3006,7 @@ function step(dt){
   if(state==='rest'&&trail.length)trail.shift();
   updateParts(dt);impactK=Math.max(0,impactK-dt*4.5)}
 let last=performance.now(),shownPin=-1,shownRot=null,ambT=0;
-let TESTX=location.hash==='#fast'?10:1;if(TESTX>1)window.__kfl={get state(){return state},get turn(){return turn},get players(){return players.map(p=>({n:p.name,s:p.strokes,d:distPin(p),done:p.done,lie:surfaceAt(p.ball.x,p.ball.z)}))},get club(){return CLUBS[clubIdx].n},get anim(){return anim&&anim.kind},speed(n){TESTX=n},jump(i){startHole(i)},dbg(){const b=cur().ball;return JSON.stringify({cam,goal:swingCam(),b,p:proj(b.x,hAt(b.x,b.z),b.z),W,H,st:state})},skip(){skipIntro()},near(){const P=cur();P.ball.x=hole.pin[0]-1.6;P.ball.z=hole.pin[1]-.6;setupTurn()},get prof(){return prof().name||'ai'},get grid(){return [!!greenGrid&&greenGrid.visible,flowPts.visible]}};
+let TESTX=1;
 let perfT=0,perfN=0,dprCap=9,uiWas='';
 function loop(now){
   if(!paceTick(now)){requestAnimationFrame(loop);return}
@@ -3401,7 +3401,5 @@ $('edLg').onclick=()=>{const o=ED.sel&&edObj(ED.sel);if(!o)return;o[2]=Math.min(
 $('edMore').onclick=()=>{sfx('click');$('edPanel').classList.toggle('open')};
 edc().addEventListener('pointerdown',edDown);edc().addEventListener('pointermove',edMove);edc().addEventListener('pointerup',edUp);edc().addEventListener('pointercancel',edUp);
 window.addEventListener('resize',()=>{if(!$('editor').hidden){edResize();drawEd()}});
-if(location.hash==='#fast'){window.ED=ED;window.__ck=()=>courseKey;window.__train=(s,dir)=>{const T=railObj;T.on=true;T.dir=dir||1;T.s=s;T.v=.01;T.mb.visible=T.mt.visible=T.mc.visible=true};
-  window.__look=(s,l,y,ts,tl,ty)=>{const T=hole.track,n=[T.dz,-T.dx],p=[T.x+T.dx*s+n[0]*l,T.z+T.dz*s+n[1]*l],q=[T.x+T.dx*ts+n[0]*tl,T.z+T.dz*ts+n[1]*tl];state='menu';cam=lookCam(p[0],hAt(p[0],p[1])+y,p[1],q[0],hAt(q[0],q[1])+ty,q[1],.5)};window.__face=(d,h)=>{const g=golf,f=g.dir,R=[f[1],-f[0]],y=hAt(g.x,g.z);window.__camHold=1;const ex=g.x+f[0]*.15,ez=g.z+f[1]*.15;cam=lookCam(ex,y+(h||1.3),ez,g.x+R[0]*d,y+1.55,g.z+R[1]*d,.2)};window.__put=(dx,dz)=>{const P=cur();P.ball.x=hole.pin[0]+dx;P.ball.z=hole.pin[1]+dz;setupTurn()};window.__aimSide=(a)=>{const b=cur().ball;target={x:target.x+(target.z-b.z)*a,z:target.z-(target.x-b.x)*a};aimChanged();placeGolfer(true)};window.__hole=()=>({S:hole.stationS,rw:hole.roughW,sig:hole.sigS})}
 })();
 </script>

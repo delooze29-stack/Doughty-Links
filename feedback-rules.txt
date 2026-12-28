@@ -1,0 +1,15 @@
+    match /kfl_feedback/{noteId} {
+      allow read: if isPlayer();
+      allow create: if request.resource.data.keys().hasOnly(['n', 't', 'k', 's', 'w', 'c', 'v', 'f', 'l', 'u', 'd'])
+        && request.resource.data.n is string && request.resource.data.n.size() > 0 && request.resource.data.n.size() <= 16
+        && request.resource.data.t is string && request.resource.data.t.size() <= 600
+        && request.resource.data.k is string && request.resource.data.k.size() <= 20
+        && request.resource.data.s is int && request.resource.data.s >= 0 && request.resource.data.s <= 5
+        && request.resource.data.w is string && request.resource.data.w.size() <= 10
+        && request.resource.data.c is string && request.resource.data.c.size() <= 40
+        && request.resource.data.v is string && request.resource.data.v.size() <= 20
+        && request.resource.data.f is int && request.resource.data.l is int
+        && request.resource.data.u is string && request.resource.data.u.size() <= 90
+        && request.resource.data.d is int;
+      allow update, delete: if false;
+    }
