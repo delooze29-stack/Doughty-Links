@@ -167,7 +167,7 @@ body.driving .hud .bottom{visibility:hidden}
 
 .wx{font-size:11px;font-weight:800;color:var(--muted);margin-top:2px}.wx.wet{color:#8fd3ff}
 #buggyUI{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom, 0px) + 18px);display:flex;gap:14px;align-items:center;z-index:3}
-#buggyUI{width:max-content}#buggyUI button{flex:none;pointer-events:auto;touch-action:none;width:74px;height:74px;border-radius:50%;border:3px solid rgba(255,255,255,.5);background:var(--panel);color:#fff;font:400 34px var(--display);cursor:pointer}
+#buggyUI{width:max-content}#buggyUI button,#fd button{user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}#buggyUI button{flex:none;pointer-events:auto;touch-action:none;width:74px;height:74px;border-radius:50%;border:3px solid rgba(255,255,255,.5);background:var(--panel);color:#fff;font:400 34px var(--display);cursor:pointer}
 #buggyUI button:active{background:rgba(247,201,72,.4)}
 #buggyUI #bSkip{width:auto;min-height:56px;height:auto;max-width:130px;line-height:1.15;border-radius:999px;padding:0 18px;font:900 14px var(--body);letter-spacing:.06em;text-transform:uppercase}
 .shoot{display:none!important}
@@ -552,6 +552,7 @@ body.fd .hud .panel,body.fd #views,body.fd #nudge,body.fd #coach,body.fd #turnPi
   <div class="lbl">Instructions on screen</div><div class="chips" id="tipOpts"></div>
   <div class="lbl">Aiming help</div><div class="chips" id="hlpOpts"></div><p class="sub">Shows the line your ball will take, allows for the wind and is kinder on timing.</p>
   <div class="lbl">Buggy after a long shot</div><div class="chips" id="bugOpts"></div>
+  <div class="lbl">Driving to your ball</div><div class="chips" id="strOpts"></div><p class="sub" id="strTip"></p>
   <div class="lbl">Ball trail</div><div class="chips" id="trOpts"></div>
   <div class="lbl">Timing gauge on putts</div><div class="chips" id="ptOpts"></div>
   <div class="lbl">Timing gauge</div><div class="chips" id="guideOpts"></div>
@@ -582,7 +583,7 @@ body.fd .hud .panel,body.fd #views,body.fd #nudge,body.fd #coach,body.fd #turnPi
       <li><b>Putting:</b> swipe until the line turns green, pull the ball back until the bar says LET GO, then let go. There's no timing to worry about.</li>
       <li><b>Backspin, draw and fade:</b> tap the little ball bottom left before you swing. Backspin stops or zips the ball back, Draw bends it left and Fade bends it right. Aim to one side and let it curve back round the trees.</li>
       <li><b>Look around:</b> tap Look around to see right where your ball will land, visit the flag, or roam the whole hole. Drag to move, pinch to zoom. Aim here moves your target to where you're looking.</li>
-      <li><b>Take the buggy:</b> drive anywhere on Kingfisher, The Master Course, Heather Ridge and Little Wren. Your ball stays where it is. Playing against someone? Once you've both hit, race them to whichever ball is nearer. Or pick Drive the course from the menu. The buggies are all the same, but every golfer drives differently. Greens and sand slow you down. After a long shot you'll be asked if you want to drive to your ball, and Settings can make that always or never.</li>
+      <li><b>Take the buggy:</b> drive anywhere on Kingfisher, The Master Course, Heather Ridge and Little Wren. Your ball stays where it is. Playing against someone? Once you've both hit, race them to whichever ball is nearer. Or pick Drive the course from the menu. The buggies are all the same, but every golfer drives differently. Greens and sand slow you down. After a long shot you'll be asked if you want to drive to your ball, and Settings can make that always or never. Settings also lets you drive freely or have the buggy follow the course for you.</li>
       <li><b>Golfers:</b> each one is better at some shots than others. Look for "Best at" when you pick.</li>
       <li><b>Green view:</b> on approach shots, tap Green view (or press G) for a close-up of the green. The yellow dots show how the ball should roll.</li>
       <li><b>Aiming help:</b> while it's on, the line shows the roll and the wind is allowed for. Switch it off in Settings to judge it all yourself.</li>
@@ -2391,6 +2392,8 @@ function drawGuide(t){const on=!!(guide&&buggy&&state==='buggy'&&!race&&playMode
 let ridePlan=null;
 function rideFrom(P){const s=P.prev,dir=norm(P.ball.x-s.x,P.ball.z-s.z),lat=[dir[1],-dir[0]];let at=null;const near=q=>q&&hyp(q.x-s.x,q.z-s.z)<48;if(near(parkB))at=parkB;else if(P.strokes<=1&&near(pkStat))at=pkStat;if(!at)for(const o of[[-3,0],[3,0],[-4,-4],[4,-4],[0,-5],[-8,0],[8,0],[-8,-8],[8,-8]]){const x=s.x+lat[0]*o[0]+dir[0]*o[1],z=s.z+lat[1]*o[0]+dir[1]*o[1];if(!solidC(x,z)){at={x,z};break}}return at?{x:at.x,z:at.z,dir}:null}
 function canRide(P){ridePlan=null;const at=rideFrom(P);if(!at)return false;const spot=parkSpot(P.ball,at);if(!spot)return false;const L=wayTo([at.x,at.z],[spot.x,spot.z]);if(!L||L.length<2)return false;ridePlan={P,at,spot,L,bx:P.ball.x};return true}
+let steerPref='free';try{if(localStorage.getItem('kfl-steer')==='follow')steerPref='follow'}catch(e){}
+const followOn=()=>steerPref==='follow';
 function startBuggy(P){if(!(ridePlan&&ridePlan.P===P&&ridePlan.bx===P.ball.x)&&!canRide(P)){afterShot();return}const at=ridePlan.at,dir=at.dir;if(pkStat)for(const m of pkStat.m)m.visible=false;
   buggy={x:at.x,z:at.z,yaw:Math.atan2(dir[0],dir[1]),v:0,t:0,P,spin:0,spot:ridePlan.spot};parkB=null;setGuide(buggy,ridePlan.L);buggy.pl=dashPlan(P,guide);ridePlan=null;$('bRace').hidden=true;if(buggy.pl)$('bRace').textContent='Race '+buggy.pl.name;const q=guide.L[Math.min(5,guide.L.length-1)];if(hyp(q[0]-at.x,q[1]-at.z)>.5)buggy.yaw=Math.atan2(q[0]-at.x,q[1]-at.z);state='buggy';steer=0;showBuggy(true);$('buggyUI').hidden=false;$('bExp').hidden=!hole.W;engineOn(true);updateHUD()}
 /* leave it where you got out, unless that's miles away or in the way of your shot */
@@ -2407,8 +2410,8 @@ function driveInto(b,nx,nz,dt){const inIt=solidAt(b.x,b.z);if(b.av>0)b.av-=dt;if
   const free=a=>[.1,.3,.6,1.2,2.4,3.8].every(d=>!solidAt(b.x+Math.sin(a)*d,b.z+Math.cos(a)*d));if(hit){if(!(b.av>0)){if(b.v>4){sfx('bump');buzz(20)}b.side=0}b.av=.8}
   if(want!=null&&free(want)&&!hit&&b.av<.45)b.av=0;let to=null,bs=1e9;const base=want==null?b.yaw:want;for(let k=0;k<=10;k++)for(const sg of k&&k<10?[1,-1]:[1]){const a=base+sg*k*.314;if(!free(a))continue;const c=k+(b.side&&sg!==b.side?7:0)+(!b.side&&steer&&sg!==Math.sign(steer)?1.5:0);if(c<bs){bs=c;to=a;b.ts=k?sg:b.side}}
   if(to==null){b.v=0;return}if(!b.side)b.side=b.ts;b.yaw=turnTo(b.yaw,to,dt*5.5);b.v=clamp(b.v*(1-dt*1.5),2.6,6);const x=b.x+Math.sin(to)*b.v*dt,z=b.z+Math.cos(to)*b.v*dt;if(!solidAt(x,z)){b.x=x;b.z=z}}
-function stepBuggy(dt){const b=buggy;if(!b)return;if(b.free){stepFree(dt);if(buggy&&guide&&!race)stepGuide(b,dt);return}b.t+=dt;stepGuide(b,dt);const e=b.spot,d=hyp(e.x-b.x,e.z-b.z),left=guide?guide.len-guide.cum[guide.i]:d;if(!(dash&&!dash.fin)&&(d<2.6||left<2.2&&d<6))b.out=true;
-  const s=surfCode(b.x,b.z),D=drvOf(b.P),racing=dash&&!dash.fin,top=b.out||racing&&dash.t<0?0:Math.min(drvTop(D,s)*(racing?1.12:1)*(s===1?6.8:s===6?3.6:s===0?6:9),racing?99:2.2+Math.min(d,left)*.55);b.v+=(top-b.v)*Math.min(1,dt*(b.out?3.6:top<b.v?2.2:D.acc));b.sm=lerp(b.sm||0,steer,Math.min(1,dt*7));b.yaw+=b.sm*1.45*D.turn*dt*(racing&&dash.t<0?0:clamp(Math.abs(b.v)/4+.2,0,1))*Math.sign(b.v||1);if(!steer&&guide&&!b.out){const q=guide.L[Math.min(guide.L.length-1,guide.i+4)];b.yaw=turnTo(b.yaw,Math.atan2(q[0]-b.x,q[1]-b.z),dt*(racing?.22:1.1))}const x0=b.x,z0=b.z;
+function stepBuggy(dt){const b=buggy;if(!b)return;if(b.free){stepFree(dt);if(buggy&&guide&&!race)stepGuide(b,dt);return}b.t+=dt;stepGuide(b,dt);const e=b.spot,d=hyp(e.x-b.x,e.z-b.z),left=guide?guide.len-guide.cum[guide.i]:d;if(!(dash&&!dash.fin)&&(d<2.6||followOn()&&left<2.2&&d<6||hyp(b.P.ball.x-b.x,b.P.ball.z-b.z)<4.2))b.out=true;
+  const db=hyp(b.P.ball.x-b.x,b.P.ball.z-b.z),s=surfCode(b.x,b.z),D=drvOf(b.P),racing=dash&&!dash.fin,top=b.out||racing&&dash.t<0?0:Math.min(drvTop(D,s)*(racing?1.12:1)*(s===1?6.8:s===6?3.6:s===0?6:9),racing?99:2.2+(followOn()?Math.min(d,left):Math.min(d,db))*.55);b.v+=(top-b.v)*Math.min(1,dt*(b.out?3.6:top<b.v?2.2:D.acc));b.sm=lerp(b.sm||0,steer,Math.min(1,dt*7));b.yaw+=b.sm*1.45*D.turn*dt*(racing&&dash.t<0?0:clamp(Math.abs(b.v)/4+.2,0,1))*Math.sign(b.v||1);b.own=steer?1.4:Math.max(0,(b.own||0)-dt);if(followOn()&&!(b.own>0)&&guide&&!b.out){const q=guide.L[Math.min(guide.L.length-1,guide.i+4)];b.yaw=turnTo(b.yaw,Math.atan2(q[0]-b.x,q[1]-b.z),dt*(racing?.22:1.1))}const x0=b.x,z0=b.z;
   /* going nowhere for a few seconds? be led along the arrows until you're clear */
   if(b.ck==null||hyp(b.x-b.kx,b.z-b.kz)>4.5){b.ck=b.t;b.kx=b.x;b.kz=b.z}if(racing&&dash.t<.5)b.ck=b.t;if(!b.out&&b.t-b.ck>2.8&&guide){b.rail=2.2;b.ck=b.t;setGuide(b);b.rs=0}
   if(b.rail>0&&guide){b.rail-=dt;b.rs+=4.5*dt;let j=1;while(j<guide.cum.length-1&&guide.cum[j]<b.rs)j++;const p=guide.L[j-1],q=guide.L[j]||p,u=clamp((b.rs-guide.cum[j-1])/((guide.cum[j]-guide.cum[j-1])||1),0,1);b.yaw=turnTo(b.yaw,Math.atan2(q[0]-p[0]+1e-6,q[1]-p[1]),dt*5);b.x=lerp(p[0],q[0],u);b.z=lerp(p[1],q[1],u);b.v=4.5;b.av=0;guide.i=j}
@@ -2937,7 +2940,7 @@ function updateHUD(){
 function updateHint(){
   const c=CLUBS[clubIdx];let t=swingPref==='tap'?'Swipe to aim · tap the ball to start your swing':swingPref==='swipe'?'Swipe to aim · pull the ball back, then sweep up through it':'Swipe to aim · pull the ball back · let go in the green';
   if(state==='intro')t='Tap the course to skip the flyover';
-  else if(state==='buggy')t='Follow the gold arrows to your ball';
+  else if(state==='buggy')t=followOn()?'Sit back, or steer whenever you like':'Steer to your ball. The gold arrows show the way';
   else if(players.length&&cur().isAI)t='';
   else if(state!=='aim'&&state!=='pull')t='';
   else if(state==='pull'&&c.putt)t='Judge the pace on the bar';
@@ -3058,7 +3061,7 @@ $('soloStart').onclick=()=>{if($('soloStart').disabled)return;$('intro').hidden=
 $('cardBtn2').onclick=()=>{sfx('click');toMenu()};
 renderModes();
 /* buggy controls */
-const steerBtn=(id,v)=>{const el=$(id);el.addEventListener('pointerdown',e=>{e.preventDefault();el.setPointerCapture(e.pointerId);steer=v});el.addEventListener('pointerup',()=>{if(steer===v)steer=0});el.addEventListener('pointercancel',()=>{steer=0})};
+const steerBtn=(id,v)=>{const el=$(id);el.addEventListener('pointerdown',e=>{e.preventDefault();el.setPointerCapture(e.pointerId);steer=v});el.addEventListener('pointerup',()=>{if(steer===v)steer=0});el.addEventListener('pointercancel',()=>{if(steer===v)steer=0});el.addEventListener('contextmenu',e=>e.preventDefault())};
 $('driveBtn').onclick=fdStart;$('bRace').onclick=startDash;$('bExp').onclick=()=>{if(!buggy)return;sfx('click');const b=buggy;fdOpen(b.x,b.z,b.yaw,b.P);buggy.v=b.v;buggy.toBall=true;toast('Go anywhere you like','Your ball stays where it is','gold',2000)};steerBtn('bLeft',-1);steerBtn('bRight',1);$('bSkip').onclick=getOut;
 window.addEventListener('keydown',e=>{if(state!=='buggy')return;if(e.key==='ArrowLeft'||e.key==='a'||e.key==='A'){steer=-1;e.preventDefault()}if(e.key==='ArrowRight'||e.key==='d'||e.key==='D'){steer=1;e.preventDefault()}if(e.code==='Space'&&buggy&&!buggy.free){e.preventDefault();getOut()}});
 window.addEventListener('keyup',e=>{if(['ArrowLeft','ArrowRight','a','A','d','D'].includes(e.key))steer=0});
@@ -3584,6 +3587,7 @@ function renderSwing(){$('swingOpts').innerHTML=Object.entries(SWINGS).map(([k,v
   document.querySelectorAll('[data-sw]').forEach(b=>b.onclick=()=>{swingPref=b.dataset.sw;try{localStorage.setItem('kfl-swing',swingPref)}catch(e){}sfx('click');renderSwing();updateHint()});
   $('picOpts').innerHTML=[['auto','Automatic'],['smooth','Smoothest'],['sharp','Sharpest']].map(([k,v])=>'<button type="button" class="chip'+(k===picPref?' sel':'')+'" data-pic="'+k+'">'+v+'</button>').join('');$('picOpts').querySelectorAll('button').forEach(b=>b.onclick=()=>{sfx('click');setPic(b.dataset.pic);renderSwing()});$('picInfo').textContent='Running at about '+Math.round(PACE.fps)+' frames a second, detail '+(LADDER.length-picLv())+' of '+LADDER.length+'.';
   for(const[id,on,f]of[['tipOpts',tipsOn,setTips],['hlpOpts',helpOn(),setHelp],['trOpts',trailOn,setTrail],['ptOpts',puttTime,v=>{puttTime=v;try{localStorage.setItem('kfl-ptime',v?'1':'0')}catch(e){}}]]){$(id).innerHTML=['On','Off'].map((t,i)=>'<button type="button" class="chip'+((i===0)===on?' sel':'')+'">'+t+'</button>').join('');[...$(id).children].forEach((b,i)=>b.onclick=()=>{f(i===0);sfx('click');renderSwing()})}
+  $('strOpts').innerHTML=[['free','Drive freely'],['follow','Follow the course']].map(([k,v])=>'<button type="button" class="chip'+(k===steerPref?' sel':'')+'" data-str="'+k+'" aria-pressed="'+(k===steerPref)+'">'+v+'</button>').join('');$('strTip').textContent=followOn()?'The buggy follows the arrows for you. Steer whenever you like and it finds its way back.':'You do all the steering. The arrows are only there to show you the way.';document.querySelectorAll('[data-str]').forEach(b=>b.onclick=()=>{steerPref=b.dataset.str;try{localStorage.setItem('kfl-steer',steerPref)}catch(e){}sfx('click');renderSwing()});
   $('bugOpts').innerHTML=[['ask','Ask me'],['yes','Always drive'],['race','Always race'],['no','Never']].map(([k,v])=>'<button type="button" class="chip'+(k===buggyPref?' sel':'')+'" data-bug="'+k+'" aria-pressed="'+(k===buggyPref)+'">'+v+'</button>').join('');document.querySelectorAll('[data-bug]').forEach(b=>b.onclick=()=>{setBuggy(b.dataset.bug);sfx('click');renderSwing()});
   $('guideOpts').innerHTML=[['ball','Big, by the ball'],['side','In the corner']].map(([k,v])=>'<button type="button" class="chip'+(k===guidePref?' sel':'')+'" data-gd="'+k+'">'+v+'</button>').join('');document.querySelectorAll('[data-gd]').forEach(b=>b.onclick=()=>{guidePref=b.dataset.gd;try{localStorage.setItem('kfl-guide2',guidePref)}catch(e){}sfx('click');renderSwing()})}renderSwing();
 $('hapOpt').onclick=()=>{hapPref=!hapPref;try{localStorage.setItem('kfl-hap',hapPref?'1':'0')}catch(e){}buzz(20);sfx('click');renderSwing()};
@@ -3640,7 +3644,7 @@ const holeSplash=i=>{const h=HOLES[i];splashOn('Hole '+holeNum(i),h.name+' · Pa
 try{document.fonts.load('700 20px "Barlow Condensed"');document.fonts.load('800 14px "Barlow"')}catch(e){}
 renderModes();fGo('home');
 /* ================= beta: fresh boards, a proper phone layout for scores, and a place to leave thoughts ================= */
-const BETA='Beta 1.3',BETA_T=1798485000000,bKey=c=>/^[a-z0-9]{1,4}$/.test(c)?'b1'+c:c;
+const BETA='Beta 1.3.1',BETA_T=1798485000000,bKey=c=>/^[a-z0-9]{1,4}$/.test(c)?'b1'+c:c;
 Store.add=async function(rec){if(await this.init()){try{await this.db.collection('kfl_rounds').add({n:String(rec.n).slice(0,16),c:bKey(rec.c),d:rec.d,s:rec.s,p:rec.p,h:rec.h,o:rec.o||null,r:rec.r||null,g:rec.g||null})}catch(e){console.warn('leaderboard save failed',e)}}};
 Store.list=async function(c){let rows=loadRounds().filter(r=>r.c===c),src='local';if(await this.init()){try{const q=await this.db.collection('kfl_rounds').where('c','==',bKey(c)).limit(1500).get();rows=q.docs.map(d=>d.data()).filter(r=>r.d>=BETA_T);src='online'}catch(e){console.warn(e);src='local-fallback'}}return{rows,src}};
 /* one player's round, hole by hole, wrapped so it always fits the screen */
