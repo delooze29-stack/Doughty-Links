@@ -81,5 +81,28 @@ service cloud.firestore {
         && request.resource.data.t is string && request.resource.data.t.size() > 10 && request.resource.data.t.size() <= 14000;
       allow update, delete: if false;
     }
+
+    // Speed Golf: a room has a four-letter code, and everyone in it adds small messages (joined, a shot, some driving, in the hole).
+    match /kfl_speed/{code} {
+      allow get: if true;
+      allow list: if false;
+      allow create: if code.matches('[A-Z]{4}')
+        && request.resource.data.keys().hasOnly(['d', 'v'])
+        && request.resource.data.d == request.time && request.resource.data.v == 1;
+      allow update, delete: if false;
+      match /e/{eventId} {
+        allow read: if true;
+        allow create: if eventId.matches('[a-z0-9]{8}-[0-9]{1,5}')
+          && exists(/databases/$(database)/documents/kfl_speed/$(code))
+          && request.resource.data.keys().hasOnly(['p', 'k', 'i', 't', 'x', 'at'])
+          && request.resource.data.p is string && request.resource.data.p.matches('[a-z0-9]{2,12}')
+          && request.resource.data.k in ['j', 'l', 'g', 's', 'b', 'c', 'f']
+          && request.resource.data.i is int && request.resource.data.i >= 0 && request.resource.data.i < 1000
+          && request.resource.data.t is int
+          && request.resource.data.x is string && request.resource.data.x.size() <= 14000
+          && request.resource.data.at == request.time;
+        allow update, delete: if false;
+      }
+    }
   }
 }
