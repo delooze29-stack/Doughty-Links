@@ -24,5 +24,14 @@ await t('thought too long refused', false, () => addDoc(c('kfl_feedback'), { ...
 await t('cannot read thoughts', false, () => getDocs(c('kfl_feedback')));
 await t('cannot read one thought', false, () => getDoc(doc(d, 'kfl_feedback/x')));
 await t('cannot delete a thought', false, () => deleteDoc(doc(d, 'kfl_feedback/x')));
+const ghost = { n: 'Sue', g: 'mei', c: 'm18', h: [9, 14, 16], k: 'm18:9-14-16', s: [4, 5, 3], d: Date.now(), v: 1, t: 'r0,0,0,10,900,30|r0,0,0,10,900,30|h0,0,0,10,900,30' };
+await t('save a ghost', true, () => addDoc(c('kfl_ghosts'), ghost));
+await t('read ghosts', true, () => getDocs(c('kfl_ghosts')));
+await t('oversized ghost refused', false, () => addDoc(c('kfl_ghosts'), { ...ghost, t: 'r'.repeat(14001) }));
+await t('ghost with extras refused', false, () => addDoc(c('kfl_ghosts'), { ...ghost, admin: true }));
+await t('ghost from the future refused', false, () => addDoc(c('kfl_ghosts'), { ...ghost, d: Date.now() + 9e9 }));
+await setDoc(doc(d, 'kfl_ghosts/mine'), ghost).catch(() => {});
+await t('cannot change a ghost', false, () => updateDoc(doc(d, 'kfl_ghosts/mine'), { n: 'X' }));
+await t('cannot delete a ghost', false, () => deleteDoc(doc(d, 'kfl_ghosts/mine')));
 await t('everything else is shut', false, () => getDoc(doc(d, 'weeks/w')));
 fs.writeFileSync('results.txt', (fails ? `${fails} FAILED` : `ALL PASSED (${out.length})`) + '\n' + out.join('\n')); await env.cleanup(); process.exit(0);
