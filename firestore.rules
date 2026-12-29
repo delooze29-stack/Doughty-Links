@@ -104,5 +104,18 @@ service cloud.firestore {
         allow update, delete: if false;
       }
     }
+
+    // Coins, golfer and buggy for each player. Only a game holding that player's PIN code can save it.
+    match /kfl_wallet/{playerId} {
+      allow get: if true;
+      allow list: if false;
+      allow create, update: if playerId.size() <= 20
+        && request.resource.data.keys().hasOnly(['h', 'w', 'd'])
+        && request.resource.data.h is string
+        && request.resource.data.h == get(/databases/$(database)/documents/kfl_keys/$('pin_' + playerId)).data.h
+        && request.resource.data.w is string && request.resource.data.w.size() > 10 && request.resource.data.w.size() <= 4000
+        && request.resource.data.d == request.time;
+      allow delete: if false;
+    }
   }
 }
