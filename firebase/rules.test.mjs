@@ -48,5 +48,15 @@ await t('huge message refused', false, () => setDoc(doc(d, 'kfl_speed/ABCD/e/abc
 await t('faked time refused', false, () => setDoc(doc(d, 'kfl_speed/ABCD/e/abcdefgh-1'), { ...ev, at: new Date(1) }));
 await t('cannot change a message', false, () => updateDoc(doc(d, 'kfl_speed/ABCD/e/abcdefgh-0'), { x: 'h' }));
 await t('cannot delete a message', false, () => deleteDoc(doc(d, 'kfl_speed/ABCD/e/abcdefgh-0')));
+const kh = 'a'.repeat(64), wal = { h: kh, w: '{"dev":{},"own":{}}', d: serverTimestamp() };
+await t('no wallet without a PIN', false, () => setDoc(doc(d, 'kfl_wallet/nobody'), wal));
+await setDoc(doc(d, 'kfl_keys/pin_walt'), { h: kh });
+await t('save a wallet', true, () => setDoc(doc(d, 'kfl_wallet/walt'), wal));
+await t('update a wallet', true, () => setDoc(doc(d, 'kfl_wallet/walt'), { ...wal, w: '{"dev":{"a":[1,0]},"own":{}}' }));
+await t('read a wallet', true, () => getDoc(doc(d, 'kfl_wallet/walt')));
+await t('wrong PIN refused', false, () => setDoc(doc(d, 'kfl_wallet/walt'), { ...wal, h: 'b'.repeat(64) }));
+await t('huge wallet refused', false, () => setDoc(doc(d, 'kfl_wallet/walt'), { ...wal, w: 'x'.repeat(4001) }));
+await t('cannot list wallets', false, () => getDocs(c('kfl_wallet')));
+await t('cannot delete a wallet', false, () => deleteDoc(doc(d, 'kfl_wallet/walt')));
 await t('everything else is shut', false, () => getDoc(doc(d, 'weeks/w')));
 fs.writeFileSync('results.txt', (fails ? `${fails} FAILED` : `ALL PASSED (${out.length})`) + '\n' + out.join('\n')); await env.cleanup(); process.exit(0);
