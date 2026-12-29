@@ -1,6 +1,6 @@
 import fs from 'fs';
 import { initializeTestEnvironment, assertSucceeds, assertFails } from '@firebase/rules-unit-testing';
-import { collection, doc, setDoc, addDoc, getDoc, getDocs, updateDoc, deleteDoc, query, where } from 'firebase/firestore';
+import { collection, doc, setDoc, addDoc, getDoc, getDocs, updateDoc, deleteDoc, query, where, orderBy, serverTimestamp } from 'firebase/firestore';
 const env = await initializeTestEnvironment({ projectId: 'demo-golf', firestore: { rules: fs.readFileSync('firestore.rules', 'utf8'), host: '127.0.0.1', port: 8080 } });
 const out = []; let fails = 0;
 const t = async (name, ok, fn) => { try { await (ok ? assertSucceeds(fn()) : assertFails(fn())); out.push('PASS ' + name); } catch (e) { fails++; out.push('FAIL ' + name + ' :: ' + String(e.message).slice(0, 200)); } };
@@ -33,5 +33,20 @@ await t('ghost from the future refused', false, () => addDoc(c('kfl_ghosts'), { 
 await setDoc(doc(d, 'kfl_ghosts/mine'), ghost).catch(() => {});
 await t('cannot change a ghost', false, () => updateDoc(doc(d, 'kfl_ghosts/mine'), { n: 'X' }));
 await t('cannot delete a ghost', false, () => deleteDoc(doc(d, 'kfl_ghosts/mine')));
+const room = doc(d, 'kfl_speed/ABCD'), ev = { p: 'abcdefgh', k: 's', i: 0, t: Date.now(), x: 'r0,0,0,10,900,30', at: serverTimestamp() };
+await t('no messages without a room', false, () => setDoc(doc(d, 'kfl_speed/ZZZZ/e/abcdefgh-0'), ev));
+await t('open a room', true, () => setDoc(room, { d: serverTimestamp(), v: 1 }));
+await t('cannot reopen a room', false, () => setDoc(room, { d: serverTimestamp(), v: 1 }));
+await t('bad code refused', false, () => setDoc(doc(d, 'kfl_speed/abc'), { d: serverTimestamp(), v: 1 }));
+await t('find a room', true, () => getDoc(room));
+await t('cannot list rooms', false, () => getDocs(c('kfl_speed')));
+await t('send a message', true, () => setDoc(doc(d, 'kfl_speed/ABCD/e/abcdefgh-0'), ev));
+await t('read messages', true, () => getDocs(query(collection(d, 'kfl_speed/ABCD/e'), orderBy('at'))));
+await t('play-off message', true, () => setDoc(doc(d, 'kfl_speed/ABCD/e/abcdefgh-9'), { ...ev, k: 'n', x: '3;abcdefgh,c0' }));
+await t('odd message refused', false, () => setDoc(doc(d, 'kfl_speed/ABCD/e/abcdefgh-1'), { ...ev, k: 'z' }));
+await t('huge message refused', false, () => setDoc(doc(d, 'kfl_speed/ABCD/e/abcdefgh-1'), { ...ev, x: 'x'.repeat(14001) }));
+await t('faked time refused', false, () => setDoc(doc(d, 'kfl_speed/ABCD/e/abcdefgh-1'), { ...ev, at: new Date(1) }));
+await t('cannot change a message', false, () => updateDoc(doc(d, 'kfl_speed/ABCD/e/abcdefgh-0'), { x: 'h' }));
+await t('cannot delete a message', false, () => deleteDoc(doc(d, 'kfl_speed/ABCD/e/abcdefgh-0')));
 await t('everything else is shut', false, () => getDoc(doc(d, 'weeks/w')));
 fs.writeFileSync('results.txt', (fails ? `${fails} FAILED` : `ALL PASSED (${out.length})`) + '\n' + out.join('\n')); await env.cleanup(); process.exit(0);
