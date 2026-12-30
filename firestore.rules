@@ -117,5 +117,69 @@ service cloud.firestore {
         && request.resource.data.d == request.time;
       allow delete: if false;
     }
+
+    // Tournaments. 'w' and a number is the weekly one; 't' and letters is one that a player set up.
+    // p = who has entered, s = their score (one go each), c = prizes and fees already collected, k = private proof of each player's PIN code.
+    function pinOf(id) { return get(/databases/$(database)/documents/kfl_keys/$('pin_' + id)).data.h; }
+    function thisWeek() { return 'w' + string((request.time.toMillis() - 1735516800000) / 604800000); }
+    function tourOpen(tid) { return tid == thisWeek() || (tid.matches('t.+') && get(/databases/$(database)/documents/kfl_tour/$(tid)).data.e > request.time.toMillis()); }
+    function tourOver(tid) { return (tid.matches('w[0-9]{1,5}') && tid != thisWeek()) || (tid.matches('t.+') && get(/databases/$(database)/documents/kfl_tour/$(tid)).data.e <= request.time.toMillis()); }
+    // the proof has to arrive in the same save, so nobody can act for somebody else
+    function proved(tid, kid) { return !exists(/databases/$(database)/documents/kfl_tour/$(tid)/k/$(kid)) && existsAfter(/databases/$(database)/documents/kfl_tour/$(tid)/k/$(kid)); }
+    match /kfl_tour/{tid} {
+      allow read: if true;
+      allow create: if tid.matches('t[a-z0-9]{8,12}')
+        && request.resource.data.keys().hasOnly(['n', 'o', 'on', 'c', 'f', 'p', 's', 'e', 'at'])
+        && request.resource.data.n is string && request.resource.data.n.size() > 0 && request.resource.data.n.size() <= 24
+        && request.resource.data.o is string && request.resource.data.o.size() > 0 && request.resource.data.o.size() <= 20
+        && request.resource.data.on is string && request.resource.data.on.size() > 0 && request.resource.data.on.size() <= 16
+        && request.resource.data.c is string && request.resource.data.c.matches('[a-z0-9]{1,6}')
+        && request.resource.data.f is int && request.resource.data.f >= 0 && request.resource.data.f <= 100
+        && request.resource.data.p is int && request.resource.data.p >= 10 && request.resource.data.p <= 5000
+        && request.resource.data.s in [1, 3]
+        && request.resource.data.e is int && request.resource.data.e > request.time.toMillis() + 1800000 && request.resource.data.e < request.time.toMillis() + 691200000
+        && request.resource.data.at == request.time
+        && proved(tid, 'n_' + request.resource.data.o);
+      allow update, delete: if false;
+
+      match /k/{kid} {
+        allow read: if false;
+        allow create: if kid.matches('[npsch]_.+') && kid.size() <= 22
+          && request.resource.data.keys().hasOnly(['h'])
+          && request.resource.data.h == pinOf(kid.replace('^[npsch]_', ''));
+        allow update, delete: if false;
+      }
+      match /p/{playerId} {
+        allow read: if true;
+        allow create: if tourOpen(tid)
+          && request.resource.data.keys().hasOnly(['n', 'at'])
+          && request.resource.data.n is string && request.resource.data.n.size() > 0 && request.resource.data.n.size() <= 16
+          && request.resource.data.at == request.time
+          && proved(tid, 'p_' + playerId);
+        allow update, delete: if false;
+      }
+      match /s/{playerId} {
+        allow read: if true;
+        allow create: if tourOpen(tid)
+          && exists(/databases/$(database)/documents/kfl_tour/$(tid)/p/$(playerId))
+          && request.resource.data.keys().hasOnly(['n', 't', 'l', 'cp', 'at'])
+          && request.resource.data.n is string && request.resource.data.n.size() > 0 && request.resource.data.n.size() <= 16
+          && request.resource.data.t is int && request.resource.data.t > 0 && request.resource.data.t < 200
+          && request.resource.data.l is list && request.resource.data.l.size() > 0 && request.resource.data.l.size() <= 9
+          && request.resource.data.cp is int && request.resource.data.cp >= 0 && request.resource.data.cp <= 99999
+          && request.resource.data.at == request.time
+          && proved(tid, 's_' + playerId);
+        allow update, delete: if false;
+      }
+      match /c/{claimId} {
+        allow read: if true;
+        allow create: if tourOver(tid) && claimId.matches('[ch]_.+')
+          && request.resource.data.keys().hasOnly(['v', 'at'])
+          && request.resource.data.v is int && request.resource.data.v >= 0 && request.resource.data.v <= 60000
+          && request.resource.data.at == request.time
+          && proved(tid, claimId);
+        allow update, delete: if false;
+      }
+    }
   }
 }

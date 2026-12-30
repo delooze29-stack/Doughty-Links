@@ -59,4 +59,34 @@ await t('huge wallet refused', false, () => setDoc(doc(d, 'kfl_wallet/walt'), { 
 await t('cannot list wallets', false, () => getDocs(c('kfl_wallet')));
 await t('cannot delete a wallet', false, () => deleteDoc(doc(d, 'kfl_wallet/walt')));
 await t('everything else is shut', false, () => getDoc(doc(d, 'weeks/w')));
+{ // tournaments
+  const B = async (id, sets) => { const { writeBatch } = await import('firebase/firestore'); const b = writeBatch(d); for (const [p, v] of sets) b.set(doc(d, 'kfl_tour/' + id + p), v); return b.commit(); };
+  const wk = 'w' + Math.floor((Date.now() - 1735516800000) / 604800000), T = 'tabcdefgh1', at = serverTimestamp(), P = h => ({ h });
+  const tour = { n: 'Sue Cup', o: 'sue', on: 'Sue', c: 'hr', f: 10, p: 100, s: 3, e: Date.now() + 86400000, at };
+  await t('enter the weekly', true, () => B(wk, [['/p/sue', { n: 'Sue', at }], ['/k/p_sue', P(H)]]));
+  await t('cannot enter twice', false, () => B(wk, [['/p/sue', { n: 'Sue', at }], ['/k/p_sue', P(H)]]));
+  await t('cannot enter without the pin', false, () => B(wk, [['/p/bob', { n: 'Bob', at }], ['/k/p_bob', P('b'.repeat(64))]]));
+  await t('cannot enter with no proof', false, () => B(wk, [['/p/bob', { n: 'Bob', at }]]));
+  await t('cannot enter next week', false, () => B('w9999', [['/p/sue', { n: 'Sue', at }], ['/k/p_sue', P(H)]]));
+  await t('post a weekly score', true, () => B(wk, [['/s/sue', { n: 'Sue', t: 35, l: [4, 4, 4, 4, 4, 4, 4, 4, 3], cp: 71, at }], ['/k/s_sue', P(H)]]));
+  await t('one go each', false, () => B(wk, [['/s/sue', { n: 'Sue', t: 30, l: [4], cp: 71, at }], ['/k/s_sue', P(H)]]));
+  await t('no score without entering', false, () => B(wk, [['/s/bob', { n: 'Bob', t: 30, l: [4], cp: 0, at }], ['/k/s_bob', P(H)]]));
+  await t('no prize before the end', false, () => B(wk, [['/c/c_sue', { v: 50, at }], ['/k/c_sue', P(H)]]));
+  await t('proofs stay private', false, () => getDoc(doc(d, 'kfl_tour/' + wk + '/k/p_sue')));
+  await t('proofs cannot be listed', false, () => getDocs(collection(d, 'kfl_tour/' + wk + '/k')));
+  await t('read the weekly board', true, () => getDocs(collection(d, 'kfl_tour/' + wk + '/s')));
+  await t('set up a tournament', true, () => B(T, [['', tour], ['/k/n_sue', P(H)]]));
+  await t('not in somebody else\'s name', false, () => B('tabcdefgh2', [['', { ...tour, o: 'bob' }], ['/k/n_bob', P('c'.repeat(64))]]));
+  await t('prize too big refused', false, () => B('tabcdefgh3', [['', { ...tour, p: 9999 }], ['/k/n_sue', P(H)]]));
+  await t('too long refused', false, () => B('tabcdefgh4', [['', { ...tour, e: Date.now() + 9e9 }], ['/k/n_sue', P(H)]]));
+  await t('list tournaments', true, () => getDocs(query(c('kfl_tour'), orderBy('e', 'desc'))));
+  await t('cannot change a tournament', false, () => updateDoc(doc(d, 'kfl_tour/' + T), { p: 5000 }));
+  await t('enter a player tournament', true, () => B(T, [['/p/bob', { n: 'Bob', at }], ['/k/p_bob', P(H)]]));
+  await env.withSecurityRulesDisabled(async x => { const f = x.firestore(); await setDoc(doc(f, 'kfl_tour/told000001'), { ...tour, e: Date.now() - 1000, at: new Date() }); await setDoc(doc(f, 'kfl_tour/told000001/p/bob'), { n: 'Bob' }); });
+  await t('cannot enter after the end', false, () => B('told000001', [['/p/sue', { n: 'Sue', at }], ['/k/p_sue', P(H)]]));
+  await t('no late scores', false, () => B('told000001', [['/s/bob', { n: 'Bob', t: 30, l: [4], cp: 0, at }], ['/k/s_bob', P(H)]]));
+  await t('collect a prize', true, () => B('told000001', [['/c/c_bob', { v: 50, at }], ['/k/c_bob', P(H)]]));
+  await t('cannot collect twice', false, () => B('told000001', [['/c/c_bob', { v: 50, at }], ['/k/c_bob', P(H)]]));
+  await t('host collects the fees', true, () => B('told000001', [['/c/h_sue', { v: 10, at }], ['/k/h_sue', P(H)]]));
+}
 fs.writeFileSync('results.txt', (fails ? `${fails} FAILED` : `ALL PASSED (${out.length})`) + '\n' + out.join('\n')); await env.cleanup(); process.exit(0);
