@@ -181,5 +181,58 @@ service cloud.firestore {
         allow update, delete: if false;
       }
     }
+
+    // Play-offs. When a round is tied with another player's saved round, a hits a shot and b answers it whenever they are next in.
+    // r = b's answer (one go), c = who has seen the result, k = private proof of each player's PIN code.
+    function duProved(id, kid) { return !exists(/databases/$(database)/documents/kfl_duel/$(id)/k/$(kid)) && existsAfter(/databases/$(database)/documents/kfl_duel/$(id)/k/$(kid)); }
+    function duel(id) { return get(/databases/$(database)/documents/kfl_duel/$(id)).data; }
+    match /kfl_duel/{id} {
+      allow read: if true;
+      allow create: if id.matches('[a-z0-9]{12}')
+        && request.resource.data.keys().hasOnly(['a', 'an', 'ag', 'b', 'bn', 'ka', 'kb', 'c', 'i', 'm', 'w', 'da', 't', 'at'])
+        && request.resource.data.a is string && request.resource.data.a.size() > 0 && request.resource.data.a.size() <= 20
+        && request.resource.data.b is string && request.resource.data.b.size() > 0 && request.resource.data.b.size() <= 20
+        && request.resource.data.a != request.resource.data.b
+        && request.resource.data.ka == request.resource.data.a + '#' + thisWeek()
+        && request.resource.data.kb == request.resource.data.b + '#' + thisWeek()
+        && request.resource.data.an is string && request.resource.data.an.size() > 0 && request.resource.data.an.size() <= 16
+        && request.resource.data.bn is string && request.resource.data.bn.size() > 0 && request.resource.data.bn.size() <= 16
+        && request.resource.data.ag is string && request.resource.data.ag.size() <= 12
+        && request.resource.data.c is string && request.resource.data.c.matches('[a-z0-9]{1,6}')
+        && request.resource.data.i is int && request.resource.data.i >= 0 && request.resource.data.i < 18
+        && request.resource.data.m is int && request.resource.data.m >= 0 && request.resource.data.m <= 30
+        && request.resource.data.w is int && request.resource.data.w >= 0 && request.resource.data.w < 360
+        && request.resource.data.da is int && request.resource.data.da >= 0 && request.resource.data.da <= 9999
+        && request.resource.data.t is string && request.resource.data.t.size() > 5 && request.resource.data.t.size() <= 4000
+        && request.resource.data.at == request.time
+        && duProved(id, 'a_' + request.resource.data.a);
+      allow update, delete: if false;
+
+      match /k/{kid} {
+        allow read: if false;
+        allow create: if kid.matches('[arc]_.+') && kid.size() <= 22
+          && request.resource.data.keys().hasOnly(['h'])
+          && request.resource.data.h == pinOf(kid.replace('^[arc]_', ''));
+        allow update, delete: if false;
+      }
+      match /r/{playerId} {
+        allow read: if true;
+        allow create: if playerId == duel(id).b
+          && request.resource.data.keys().hasOnly(['d', 'at'])
+          && request.resource.data.d is int && request.resource.data.d >= 0 && request.resource.data.d <= 9999
+          && request.resource.data.at == request.time
+          && duProved(id, 'r_' + playerId);
+        allow update, delete: if false;
+      }
+      match /c/{playerId} {
+        allow read: if true;
+        allow create: if (playerId == duel(id).a || playerId == duel(id).b)
+          && request.resource.data.keys().hasOnly(['v', 'at'])
+          && request.resource.data.v in [0, 25, 50]
+          && request.resource.data.at == request.time
+          && duProved(id, 'c_' + playerId);
+        allow update, delete: if false;
+      }
+    }
   }
 }
