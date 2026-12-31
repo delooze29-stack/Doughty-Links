@@ -89,4 +89,26 @@ await t('everything else is shut', false, () => getDoc(doc(d, 'weeks/w')));
   await t('cannot collect twice', false, () => B('told000001', [['/c/c_bob', { v: 50, at }], ['/k/c_bob', P(H)]]));
   await t('host collects the fees', true, () => B('told000001', [['/c/h_sue', { v: 10, at }], ['/k/h_sue', P(H)]]));
 }
+{ // play-offs
+  const B = async (id, sets) => { const { writeBatch } = await import('firebase/firestore'); const b = writeBatch(d); for (const [p, v] of sets) b.set(doc(d, 'kfl_duel/' + id + p), v); return b.commit(); };
+  const wk = '#w' + Math.floor((Date.now() - 1735516800000) / 604800000), at = serverTimestamp(), P = h => ({ h }), D = 'abcdefgh1234';
+  const du = { a: 'sue', an: 'Sue', ag: 'barry', b: 'bob', bn: 'Bob', ka: 'sue' + wk, kb: 'bob' + wk, c: 'hr', i: 2, m: 7, w: 120, da: 42, t: 'r0,0,0,10,900,30', at };
+  const { where } = await import('firebase/firestore');
+  await t('save a play-off shot', true, () => B(D, [['', du], ['/k/a_sue', P(H)]]));
+  await t('play-off cannot be redone', false, () => B(D, [['', { ...du, da: 1 }], ['/k/a_sue', P(H)]]));
+  await t('no play-off in another name', false, () => B('abcdefgh1235', [['', { ...du, a: 'bob', b: 'sue', ka: 'bob' + wk, kb: 'sue' + wk }], ['/k/a_bob', P('c'.repeat(64))]]));
+  await t('no play-off without proof', false, () => B('abcdefgh1235', [['', du]]));
+  await t('no play-off against yourself', false, () => B('abcdefgh1235', [['', { ...du, b: 'sue', kb: 'sue' + wk }], ['/k/a_sue', P(H)]]));
+  await t('wrong week refused', false, () => B('abcdefgh1235', [['', { ...du, kb: 'bob#w1' }], ['/k/a_sue', P(H)]]));
+  await t('find my play-offs', true, () => getDocs(query(c('kfl_duel'), where('kb', 'in', ['bob' + wk, 'bob#w1']))));
+  await t('only the other player answers', false, () => B(D, [['/r/sue', { d: 5, at }], ['/k/r_sue', P(H)]]));
+  await t('answer needs the pin', false, () => B(D, [['/r/bob', { d: 5, at }], ['/k/r_bob', P('c'.repeat(64))]]));
+  await t('answer a play-off', true, () => B(D, [['/r/bob', { d: 55, at }], ['/k/r_bob', P(H)]]));
+  await t('one answer only', false, () => B(D, [['/r/bob', { d: 5, at }], ['/k/r_bob', P(H)]]));
+  await t('collect the play-off prize', true, () => B(D, [['/c/sue', { v: 50, at }], ['/k/c_sue', P(H)]]));
+  await t('not twice', false, () => B(D, [['/c/sue', { v: 50, at }], ['/k/c_sue', P(H)]]));
+  await t('odd prize refused', false, () => B(D, [['/c/bob', { v: 5000, at }], ['/k/c_bob', P(H)]]));
+  await t('play-off proofs stay private', false, () => getDoc(doc(d, 'kfl_duel/' + D + '/k/a_sue')));
+  await t('cannot delete a play-off', false, () => deleteDoc(doc(d, 'kfl_duel/' + D)));
+}
 fs.writeFileSync('results.txt', (fails ? `${fails} FAILED` : `ALL PASSED (${out.length})`) + '\n' + out.join('\n')); await env.cleanup(); process.exit(0);
